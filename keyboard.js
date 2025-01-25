@@ -640,10 +640,14 @@ class VirtualKeyboard {
         'Accept': 'application/json',
       },
       body: JSON.stringify({
-        prompt: `Generate a musical sequence using only the letters A-G and spaces.
-        The sequence should follow musical patterns and create an interesting melody.
-        Keep the sequence between 32-64 characters long.
-        Use spaces to create rhythm and pauses.
+        prompt: `Generate a musical sequence in a haiku-like pattern using only the letters A-G and spaces.
+        Follow the traditional haiku structure: 
+        - First line: 5 sounds
+        - Second line: 7 sounds
+        - Third line: 5 sounds
+        
+        Add appropriate spaces for rhythm and pauses.
+        Avoid repeating the same note more than twice in succession.
 
         <typescript-interface>
         interface Response {
@@ -653,7 +657,7 @@ class VirtualKeyboard {
 
         <example>
         {
-          "sequence": "C E G   C G E   G A C   E D C   "
+          "sequence": "C D E G C\\nE G A C E G C\\nG E C D C"
         }
         </example>`,
         data: ""
@@ -661,7 +665,9 @@ class VirtualKeyboard {
     });
 
     const data = await response.json();
-    return data.sequence.toUpperCase();
+    
+    // Process the haiku format - replace newlines with extra spaces for timing
+    return data.sequence.toUpperCase().replace(/\\n/g, '   ');
   }
 
   async typeAIResponse(text) {
@@ -678,19 +684,29 @@ class VirtualKeyboard {
         const keyEl = this.keyboard.querySelector(`[data-key="${char}"]`);
         
         if (keyEl) {
-          this.handleKeyPress(char);
-          this.animateKey(keyEl);
-          
-          if (this.noteMapping[char]) {
-            this.playNote(this.noteMapping[char]);
+          // Only process valid musical notes and spaces
+          if (char === ' ' || (char >= 'A' && char <= 'G')) {
+            this.handleKeyPress(char);
+            this.animateKey(keyEl);
+            
+            if (this.noteMapping[char]) {
+              this.playNote(this.noteMapping[char]);
+            }
           }
         }
         
         currentPosition++;
         
-        // Randomize timing slightly for more natural feel
+        // Add slight variation to timing between lines for haiku feel
+        let delay = this.aiTypingSpeed;
+        if (text[currentPosition - 1] === ' ' && text[currentPosition] === ' ') {
+          // Add extra pause between lines
+          delay *= 2;
+        }
+        
+        // Add natural variation
         const variation = (Math.random() - 0.5) * (this.aiTypingSpeed * 0.2);
-        const delay = this.aiTypingSpeed + variation;
+        delay += variation;
         
         setTimeout(() => resolve(), delay);
       });
